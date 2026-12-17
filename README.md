@@ -45,7 +45,7 @@ Outputs per run in `evaluation/composition/<run>/`: `training_curves.png`, `hist
 ## Project layout
 
 ```
-app/streamlit_app.py               Streamlit demo (upload / camera / held-out sample)
+app/streamlit_app.py               Streamlit app: one photo -> composition + GSM (upload / camera / held-out sample)
 configs/config.py                  Paths + all hyperparameters (CompositionConfig)
 training/composition/
     validate_dataset.py            Dataset audit -> evaluation/composition/dataset_report.json
@@ -55,6 +55,12 @@ training/composition/
     train.py                       Training loop (AMP, best-checkpoint, early stopping, curves)
     evaluate.py                    Test-set metrics, confusion matrices, classification report
 inference/composition/predict.py   CompositionPredictor + CLI
+inference/gsm/                     GSMPredictor / predict_gsm + CLI (EfficientNet-B3 GSM regressor)
+inference/analysis.py              analyze_fabric: one decoded image -> both models, independent errors
+backend/llm/                       multimodal LLM layer: identification, report, chat, comparison, market, PDF
+                                   (providers: client.py = Anthropic + registry, openai_provider.py = OpenAI)
+app/components/ai_panel.py         Streamlit UI for the AI features
+GSM_Fabric/                        integrated GSM project: model files (Model/), data, notebooks, research scripts
 utils/                             device, image loading, plotting helpers
 tests/                             pytest suite
 models/composition/                checkpoints (git-ignored)
@@ -89,7 +95,8 @@ All commands run from the project root (`python main.py <command>` is an equival
 | Train the image-level comparison model | `python -m training.composition.train --split-strategy random --run-name resnet50_random_split --checkpoint-path models/composition/resnet50_random_split.pth` |
 | Re-evaluate a checkpoint | `python -m training.composition.evaluate --checkpoint models/composition/best_model.pth` |
 | Predict one image | `python -m inference.composition.predict path/to/fabric.jpg` |
-| Launch the app | `streamlit run app/streamlit_app.py` |
+| Estimate GSM of one image | `python -m inference.gsm.predict path/to/fabric.jpg` |
+| Launch the app (composition + GSM) | `streamlit run app/streamlit_app.py` |
 | Run tests | `python -m pytest -q tests` |
 
 Every `CompositionConfig` field can be overridden on the training command line, e.g.
@@ -104,8 +111,58 @@ r = p.predict("fabric.jpg")                # path, bytes, file object or PIL ima
 r.predicted_label, r.score, r.probabilities
 ```
 
+GSM (fabric weight) estimate — EfficientNet-B3 regressor from `GSM_Fabric/Model/best_model (1).pt`
+(352×352 bilinear resize, ImageNet normalisation, output in g/m²; needs `timm`):
+
+```python
+from inference.gsm.predict import predict_gsm
+predict_gsm("fabric.jpg").gsm              # float, g/m²
+```
+
+The GSM value is an AI estimate. Its 9.6 g/m² test MAE comes from an image-level split in which most test fabrics
+were also in training; on 8 unseen fabrics the MAE was about 62 g/m². It reports no uncertainty. Verify weight with a
+standard physical test (ISO 3801 / ASTM D3776).
+
 Missing/empty checkpoints raise `CheckpointNotFoundError`, unusable ones `InvalidCheckpointError`,
 unreadable images `InvalidImageError`. The app refuses to predict without a trained checkpoint.
+
+## AI fabric intelligence (LLM)
+
+After **Analyse fabric**, section 3 of the app adds AI features built on a vision-capable LLM: an AI fabric
+identification + report, a chat about the analysed fabric, comparison of two analysed fabrics, evidence-based market
+research (web search; a price range only with >=3 validated listings), and a PDF report. The LLM explains the models'
+outputs; it never changes them, and model values are always rendered from the models themselves. No defect model is
+integrated yet, so defect results are reported as unavailable.
+
+### Choosing a provider: OpenAI or Anthropic
+
+Exactly one provider is used, selected by `BWORTH_LLM_PROVIDER` (`openai` or `anthropic`; default `anthropic`).
+There is no automatic fallback: if the selected provider's key is missing the app shows a setup message and the
+models' results keep working. The sidebar's **AI provider** section shows the provider and model in use.
+
+**OpenAI**
+1. Create a key at <https://platform.openai.com/api-keys> (the project needs billing/credits enabled).
+2. `copy .streamlit\secrets.toml.example .streamlit\secrets.toml` and set:
+   ```toml
+   BWORTH_LLM_PROVIDER = "openai"
+   OPENAI_API_KEY = "sk-..."
+   ```
+   (or set the environment variables `BWORTH_LLM_PROVIDER=openai` and `OPENAI_API_KEY`).
+3. Optional: `BWORTH_LLM_MODEL` (default `gpt-6.3-astra`; e.g. `gpt-6.2-sol` costs less).
+
+**Anthropic:** `ant auth login`, or set `ANTHROPIC_API_KEY` in the environment or `.streamlit/secrets.toml`, with
+`BWORTH_LLM_PROVIDER = "anthropic"` (default model `claude-opus-5-5`).
+
+To switch, change `BWORTH_LLM_PROVIDER` (and the matching key) and restart the app. `.streamlit/secrets.toml` is
+git-ignored. Environment variables override secrets.toml. Other optional settings: `BWORTH_LLM_EFFORT`,
+`BWORTH_LLM_CHAT_EFFORT` (`low`…`max`, or `default` to send no effort parameter), `BWORTH_LLM_TIMEOUT_S`,
+`BWORTH_LLM_MAX_RETRIES`, `BWORTH_LLM_WEB_SEARCH=0`, `BWORTH_LLM_FALLBACKS=0` (Anthropic only) — see
+`backend/llm/config.py`.
+
+Privacy: the photo (downscaled, EXIF/GPS removed) and model results are sent to the provider only when an AI button
+is clicked or a chat message is sent; market research sends a text description only. OpenAI requests use
+`store=False`. Results live in the browser session and are not stored. Tests mock every API call
+(`tests/test_llm.py`, `tests/test_llm_openai.py`, `tests/test_llm_app.py`).
 
 ## Data strategy (read this before trusting any accuracy number)
 

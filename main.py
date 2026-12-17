@@ -3,8 +3,9 @@
     python main.py validate             # audit the dataset
     python main.py train [train args]   # train ResNet-50 (+ final test evaluation)
     python main.py evaluate [args]      # re-evaluate a checkpoint on the test split
-    python main.py predict IMAGE        # predict one image
-    python main.py app                  # launch the Streamlit demo
+    python main.py predict IMAGE        # predict the cotton composition of one image
+    python main.py gsm IMAGE            # estimate the GSM (g/m²) of one image
+    python main.py app                  # launch the Streamlit app (composition + GSM)
     python main.py test                 # run the test suite
 """
 
@@ -21,6 +22,7 @@ COMMANDS = {
     "train": "training.composition.train",
     "evaluate": "training.composition.evaluate",
     "predict": "inference.composition.predict",
+    "gsm": "inference.gsm.predict",
 }
 
 

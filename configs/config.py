@@ -24,6 +24,11 @@ IMAGES_DIR = PROJECT_ROOT / "images"
 
 DEFAULT_CHECKPOINT = MODELS_DIR / "best_model.pth"
 
+# GSM (fabric weight) regressor from the integrated GSM_Fabric project. This is the checkpoint the original
+# Flask app served; GSM_Fabric/Model/gsm_regressor.pt holds identical weights plus preprocessing metadata.
+GSM_MODEL_DIR = PROJECT_ROOT / "GSM_Fabric" / "Model"
+GSM_CHECKPOINT = GSM_MODEL_DIR / "best_model (1).pt"
+
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 
 # ImageNet statistics: required because the backbone is ImageNet-pretrained.

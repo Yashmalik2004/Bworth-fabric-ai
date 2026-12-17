@@ -40,6 +40,8 @@ def load_rgb_image(source: ImageSource) -> Image.Image:
         img.load()
     except InvalidImageError:
         raise
+    except Image.DecompressionBombError as exc:      # not an OSError; would otherwise escape as a crash
+        raise InvalidImageError(f"Image is too large to process safely: {exc}") from exc
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
         raise InvalidImageError(f"Could not read image: {exc}") from exc
     if min(img.size) < 32:

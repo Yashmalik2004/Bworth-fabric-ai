@@ -23,6 +23,7 @@ __pycache__/
 secrets/
 credentials/
 credentials.*
+.streamlit/secrets.toml
 
 # Git metadata and editor artifacts
 .git/
@@ -91,3 +92,11 @@ experiments/nist_nir_sort/e1_visual_feature_analysis/*_image_embeddings.csv
 
 # Local experiment backups (contain model checkpoints; never commit to ordinary GitHub)
 backups/
+
+# GSM project
+augmented_features_dataset/
+feature_extracted_dataset/
+dataset/
+uploads/
+preprocessed_dataset/
+split_feature_dataset/

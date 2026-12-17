@@ -9,9 +9,19 @@ scikit-learn>=1.5
 pillow>=10.0
 matplotlib>=3.8
 
+# GSM estimation (EfficientNet-B3 backbone and its preprocessing)
+timm>=1.0
+opencv-python>=4.8
+
 # App
 streamlit>=1.40
 altair>=5.0
+
+# LLM fabric intelligence (provider SDKs - Anthropic or OpenAI, chosen by BWORTH_LLM_PROVIDER -, schemas, PDF)
+anthropic>=2.22
+openai>=3.72
+pydantic>=2.7
+fpdf2>=2.8
 
 # Dev
 pytest>=8.0
